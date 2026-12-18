@@ -28,6 +28,10 @@ test("an invalid event goes to the dead letter queue and does not stop the other
     ["bet.settled", bet("x", "bad", 100, 1, { winAmount: "100" })],
     ["bet.settled", bet("x", "bad", 100, 1, { currency: "XXX" })],
     ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "yesterday" })],
+    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2027-02-30T00:00:00Z" })],
+    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2027-02-01T24:00:00Z" })],
+    ["bet.settled", bet("x", " bad ", 100)],
+    ["bet.settled", bet("\ud800", "bad", 100)],
     ["bet.settled", bet("x", "bad", 100, 1, { playerId: undefined })],
   ];
   for (const [type, body] of invalid) await t.publish(type, body);
@@ -49,9 +53,25 @@ test("an event is tried again while the database fails, and is not set aside", a
   expect(await t.deadCount()).toBe(dead);
 });
 
+test("a database connection lost in the middle of an event does not stop the service", async () => {
+  const locker = await t.db.connect();
+  await locker.query("BEGIN; LOCK TABLE bets");
+  await t.publish("bet.settled", bet("q6", "survivor", 2500));
+  await until(async () => {
+    const { rowCount } = await locker.query(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    );
+    return rowCount === 1;
+  }, "the connection that waits for the lock is cut");
+  await locker.query("ROLLBACK");
+  locker.release();
+  await until(async () => (await points("survivor")) === 25, "the event is processed");
+});
+
 test("the consumer comes back after a lost connection", async () => {
   // biome-ignore lint/suspicious/noExplicitAny: reaches into the consumer to cut its connection
-  const consumer = t.app.get<any>((await import("../src/betting/consumer.ts")).BetsConsumer);
+  const consumer = t.app.get<any>((await import("../src/messaging/bets.consumer.ts")).BetsConsumer);
   const before = consumer.connection;
   before.connection.stream.destroy(new Error("cut by the test"));
   await until(() => consumer.isConnected() && consumer.connection !== before, "a new connection");

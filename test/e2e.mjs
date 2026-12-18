@@ -66,13 +66,27 @@ const before = Number(sql(`SELECT count(*) FROM bets WHERE bet_id LIKE 'normal%-
 console.log(`      killed with ${before} of 600 bets processed`);
 compose("up", "-d", "--wait", "app");
 await until("kill: all 600 bets are processed", bets(`normal%-${run}`, 600));
-await until("kill: every total equals the sum of its bets", async () => {
+const totalsMatch = async () => {
   const wrong = sql(`SELECT count(*) FROM player_scores s FULL JOIN
     (SELECT player_id, sum(usd_cents) AS cents FROM bets
      WHERE in_tournament AND rolled_back_at IS NULL GROUP BY 1) b USING (player_id)
     WHERE s.usd_cents IS DISTINCT FROM b.cents`);
   return wrong === "0" || wrong;
-});
+};
+await until("kill: every total equals the sum of its bets", totalsMatch);
+
+// PostgreSQL is restarted in the middle of the work. The service must live through it by itself.
+const started = () =>
+  execFileSync("docker", ["inspect", "-f", "{{.State.StartedAt}}", compose("ps", "-q", "app").trim()], {
+    encoding: "utf8",
+  });
+const startedBefore = started();
+run = produce("normal");
+compose("restart", "postgres");
+compose("up", "-d", "--wait", "postgres");
+await until("postgres restart: all 600 bets are processed", bets(`normal%-${run}`, 600));
+await until("postgres restart: every total equals the sum of its bets", totalsMatch);
+await until("postgres restart: the service did not restart", async () => started() === startedBefore);
 await until("the top has 100 places", async () => {
   const { top } = await (await fetch(`${url}/leaderboard`)).json();
   return top.length === 100 || top.length;

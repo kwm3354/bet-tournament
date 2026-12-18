@@ -8,8 +8,8 @@ import {
 } from "@nestjs/common";
 import { type Channel, type ChannelModel, type ConsumeMessage, connect } from "amqplib";
 import { CONFIG, type Config } from "../config.ts";
-import { BetsService } from "./bets.service.ts";
-import { InvalidEvent, parseEvent } from "./events.ts";
+import { BetsService } from "../services/bets.service.ts";
+import { InvalidEvent, parseEvent } from "./event-parser.ts";
 import { declareQueues } from "./queue.ts";
 
 const PREFETCH = 10;

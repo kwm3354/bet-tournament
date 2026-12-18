@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from "@nestjs/common";
-import { BetsConsumer } from "../betting/consumer.ts";
-import { DB, type Db } from "../db.module.ts";
+import { BetsConsumer } from "../messaging/bets.consumer.ts";
+import { DB, type Db } from "../repositories/db.module.ts";
 
 @Controller("health")
 export class HealthController {

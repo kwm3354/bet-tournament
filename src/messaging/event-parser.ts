@@ -1,28 +1,23 @@
-import type { Currency } from "../money.ts";
-
-export interface BetSettled {
-  type: "bet.settled";
-  betId: string;
-  playerId: string;
-  currency: string;
-  /** Minor units of the currency: 10.70 USD is 1070. */
-  stake: number;
-  /** The whole payout in minor units. 0 for a lost bet. */
-  winAmount: number;
-  settledAt: Date;
-}
-
-export interface BetRollback {
-  type: "bet.rollback";
-  betId: string;
-}
-
-export type BetEvent = BetSettled | BetRollback;
+import type { BetEvent } from "../domain/bet.ts";
+import type { Currency } from "../domain/money.ts";
 
 /** The event can never be processed as it is. It goes to the dead letter queue. */
 export class InvalidEvent extends Error {}
 
 const ISO_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
+
+/** Returns null for a date that does not exist: JavaScript would turn 30 February into 2 March. */
+function parseTime(value: unknown): Date | null {
+  if (typeof value !== "string" || !ISO_TIME.test(value)) return null;
+  const written = value.slice(0, 19);
+  const read = new Date(`${written}Z`);
+  if (Number.isNaN(read.getTime()) || read.toISOString().slice(0, 19) !== written) return null;
+  const time = new Date(value);
+  return Number.isNaN(time.getTime()) ? null : time;
+}
+
+/** Visible ASCII: a player id must fit into the X-Player-Id header unchanged. */
+const ID = /^[\x21-\x7e]{1,200}$/;
 
 /** `type` is the AMQP message property of that name, `body` is the JSON from the task. */
 export function parseEvent(type: unknown, body: Buffer, currencies: Map<string, Currency>): BetEvent {
@@ -36,8 +31,8 @@ export function parseEvent(type: unknown, body: Buffer, currencies: Map<string, 
 
   const id = (name: string): string => {
     const value = raw[name];
-    if (typeof value !== "string" || value.trim() === "" || value.length > 200 || value.includes("\0")) {
-      throw new InvalidEvent(`${name} must be a string of 1 to 200 characters`);
+    if (typeof value !== "string" || !ID.test(value)) {
+      throw new InvalidEvent(`${name} must be 1 to 200 visible ASCII characters without spaces`);
     }
     return value;
   };
@@ -56,19 +51,17 @@ export function parseEvent(type: unknown, body: Buffer, currencies: Map<string, 
   if (typeof currency !== "string" || !currencies.has(currency)) {
     throw new InvalidEvent(`no rate for currency ${String(currency)}`);
   }
-  const settledAt = new Date(
-    typeof raw.settledAt === "string" && ISO_TIME.test(raw.settledAt) ? raw.settledAt : Number.NaN,
-  );
-  if (Number.isNaN(settledAt.getTime())) {
-    throw new InvalidEvent("settledAt must be an ISO 8601 time with a time zone");
-  }
+  const settledAt = parseTime(raw.settledAt);
+  if (!settledAt) throw new InvalidEvent("settledAt must be an existing ISO 8601 time with a time zone");
   return {
     type,
-    betId: id("betId"),
-    playerId: id("playerId"),
-    currency,
-    stake: amount("stake"),
-    winAmount: amount("winAmount"),
-    settledAt,
+    bet: {
+      betId: id("betId"),
+      playerId: id("playerId"),
+      currency,
+      stake: amount("stake"),
+      winAmount: amount("winAmount"),
+      settledAt,
+    },
   };
 }

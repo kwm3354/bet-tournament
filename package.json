@@ -11,7 +11,7 @@
     "test": "vitest run",
     "e2e": "node test/e2e.mjs",
     "verify": "npm run typecheck && npm run lint && npm test",
-    "build": "tsc -p tsconfig.build.json && cp src/schema.sql dist/",
+    "build": "tsc -p tsconfig.build.json && cp src/repositories/schema.sql dist/repositories/",
     "start": "node dist/main.js"
   },
   "dependencies": {

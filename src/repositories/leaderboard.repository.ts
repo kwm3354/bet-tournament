@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { DB, type Db } from "../db.module.ts";
+import { DB, type Db } from "./db.module.ts";
 
 export interface Place {
   position: number;
@@ -14,7 +14,7 @@ export interface Leaderboard {
 }
 
 @Injectable()
-export class LeaderboardService {
+export class LeaderboardRepository {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** One statement, so the top and the player's place come from the same moment. */

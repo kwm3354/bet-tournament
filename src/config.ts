@@ -1,13 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Global, Module } from "@nestjs/common";
-import { type Currency, isRate } from "./money.ts";
-
-export interface Tournament {
-  /** A bet counts when startsAt <= settledAt < endsAt. */
-  startsAt: Date;
-  endsAt: Date;
-  currencies: Map<string, Currency>;
-}
+import { type Currency, isRate } from "./domain/money.ts";
+import type { Tournament } from "./domain/scoring.ts";
 
 export interface Config {
   databaseUrl: string;

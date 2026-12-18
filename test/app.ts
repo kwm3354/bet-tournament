@@ -6,10 +6,10 @@ import { Test } from "@nestjs/testing";
 import { type ChannelModel, type ConfirmChannel, connect } from "amqplib";
 import pg from "pg";
 import { AppModule } from "../src/app.module.ts";
-import { declareQueues } from "../src/betting/queue.ts";
 import { CONFIG, type Config, loadConfig } from "../src/config.ts";
-import { DB, type Db } from "../src/db.module.ts";
-import type { Leaderboard } from "../src/leaderboard/leaderboard.service.ts";
+import { declareQueues } from "../src/messaging/queue.ts";
+import { DB, type Db } from "../src/repositories/db.module.ts";
+import type { Leaderboard } from "../src/repositories/leaderboard.repository.ts";
 
 export interface TestApp {
   app: INestApplication;

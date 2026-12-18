@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isRate, toUsdCents } from "../src/money.ts";
+import { isRate, toUsdCents } from "../src/domain/money.ts";
 
 test.each([
   ["25 USD", 2500, 2, "1", 2500n],

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { connect } from "amqplib";
-import { declareQueues } from "./betting/queue.ts";
 import { loadConfig } from "./config.ts";
+import { declareQueues } from "./messaging/queue.ts";
 
 // Plays the betting platform: sends the events of a scenario and prints what must come out.
 // Usage: node dist/producer.js <scenario>

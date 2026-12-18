@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { BetsService } from "../src/betting/bets.service.ts";
-import { parseEvent } from "../src/betting/events.ts";
+import { parseEvent } from "../src/messaging/event-parser.ts";
+import { BetsService } from "../src/services/bets.service.ts";
 import { type TestApp, bet, startApp } from "./app.ts";
 
 // The rules of the tournament. Events go straight to the service; the queue has its own tests.

@@ -8,7 +8,7 @@ import {
   type OnModuleInit,
 } from "@nestjs/common";
 import pg from "pg";
-import { CONFIG, type Config } from "./config.ts";
+import { CONFIG, type Config } from "../config.ts";
 
 export type Db = pg.Pool;
 
@@ -18,6 +18,12 @@ export const DB = Symbol("DB");
 export async function transaction<T>(db: Db, fn: (tx: pg.PoolClient) => Promise<T>): Promise<T> {
   const tx = await db.connect();
   let broken: Error | undefined;
+  // The pool listens only to idle clients. A connection lost in the middle of a transaction would
+  // otherwise be an unhandled error event and stop the process.
+  const onError = (e: Error) => {
+    broken = e;
+  };
+  tx.on("error", onError);
   try {
     await tx.query("BEGIN");
     const result = await fn(tx);
@@ -29,6 +35,7 @@ export async function transaction<T>(db: Db, fn: (tx: pg.PoolClient) => Promise<
     });
     throw e;
   } finally {
+    if (!broken) tx.off("error", onError);
     tx.release(broken);
   }
 }
