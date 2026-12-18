@@ -103,7 +103,7 @@ export class BetsConsumer implements OnApplicationBootstrap, BeforeApplicationSh
     const { type } = message.properties;
     let answer = () => channel.ack(message);
     try {
-      await this.bets.apply(parseEvent(type, message.content, this.config.tournament.currencies));
+      await this.bets.apply(parseEvent(type, message.content, this.config.tournament.currencies, new Date()));
     } catch (e) {
       const reason = (e as Error).message;
       if (e instanceof InvalidEvent || isBadData(e)) {

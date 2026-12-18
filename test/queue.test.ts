@@ -28,8 +28,8 @@ test("an invalid event goes to the dead letter queue and does not stop the other
     ["bet.settled", bet("x", "bad", 100, 1, { winAmount: "100" })],
     ["bet.settled", bet("x", "bad", 100, 1, { currency: "XXX" })],
     ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "yesterday" })],
-    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2027-02-30T00:00:00Z" })],
-    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2027-02-01T24:00:00Z" })],
+    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2026-02-30T00:00:00Z" })],
+    ["bet.settled", bet("x", "bad", 100, 1, { settledAt: "2026-12-01T24:00:00Z" })],
     ["bet.settled", bet("x", " bad ", 100)],
     ["bet.settled", bet("\ud800", "bad", 100)],
     ["bet.settled", bet("x", "bad", 100, 1, { playerId: undefined })],
@@ -40,6 +40,15 @@ test("an invalid event goes to the dead letter queue and does not stop the other
   await until(async () => (await t.deadCount()) === invalid.length, "all invalid events are set aside");
   expect(await points("bad")).toBeNull();
   expect(t.logs.filter((l) => l.includes("dead letter queue"))).toHaveLength(invalid.length);
+});
+
+test("a bet from the future is set aside and can be sent again with the right time", async () => {
+  const dead = await t.deadCount();
+  await t.publish("bet.settled", bet("f1", "marty", 2500, 1, { settledAt: "2062-12-10T00:00:00Z" }));
+  await until(async () => (await t.deadCount()) === dead + 1, "the event is set aside");
+  expect(await points("marty")).toBeNull();
+  await t.publish("bet.settled", bet("f1", "marty", 2500));
+  await until(async () => (await points("marty")) === 25, "the corrected event counts");
 });
 
 test("an event is tried again while the database fails, and is not set aside", async () => {

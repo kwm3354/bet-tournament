@@ -19,8 +19,19 @@ function parseTime(value: unknown): Date | null {
 /** Visible ASCII: a player id must fit into the X-Player-Id header unchanged. */
 const ID = /^[\x21-\x7e]{1,200}$/;
 
+/**
+ * A settled bet is a fact of the past. Clocks of two systems differ a little, so this much is allowed.
+ * More is an error of the sender, such as a wrong time zone or year.
+ */
+const CLOCK_TOLERANCE_MS = 5 * 60_000;
+
 /** `type` is the AMQP message property of that name, `body` is the JSON from the task. */
-export function parseEvent(type: unknown, body: Buffer, currencies: Map<string, Currency>): BetEvent {
+export function parseEvent(
+  type: unknown,
+  body: Buffer,
+  currencies: Map<string, Currency>,
+  now: Date,
+): BetEvent {
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(body.toString("utf8"));
@@ -53,6 +64,9 @@ export function parseEvent(type: unknown, body: Buffer, currencies: Map<string, 
   }
   const settledAt = parseTime(raw.settledAt);
   if (!settledAt) throw new InvalidEvent("settledAt must be an existing ISO 8601 time with a time zone");
+  if (settledAt.getTime() > now.getTime() + CLOCK_TOLERANCE_MS) {
+    throw new InvalidEvent(`settledAt is in the future, our time is ${now.toISOString()}`);
+  }
   return {
     type,
     bet: {

@@ -16,10 +16,12 @@ beforeEach(async () => {
   t.logs.length = 0;
 });
 
+// Later than every bet here, so that the last day of the tournament can be tested.
+const now = new Date("2028-01-01T00:00:00Z");
 const apply = (type: string, body: unknown) =>
   t.app
     .get(BetsService)
-    .apply(parseEvent(type, Buffer.from(JSON.stringify(body)), t.config.tournament.currencies));
+    .apply(parseEvent(type, Buffer.from(JSON.stringify(body)), t.config.tournament.currencies, now));
 const settle = (...args: Parameters<typeof bet>) => apply("bet.settled", bet(...args));
 const rollback = (betId: string) => apply("bet.rollback", { betId });
 const points = async (playerId: string) => (await t.leaderboard(playerId)).player?.points ?? null;
