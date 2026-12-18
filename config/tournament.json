@@ -1,0 +1,11 @@
+{
+  "startsAt": "2026-12-01T00:00:00Z",
+  "endsAt": "2027-12-01T00:00:00Z",
+  "currencies": {
+    "USD": { "decimals": 2, "usdRate": "1" },
+    "EUR": { "decimals": 2, "usdRate": "1.10" },
+    "GBP": { "decimals": 2, "usdRate": "1.30" },
+    "JPY": { "decimals": 0, "usdRate": "0.0067" },
+    "KWD": { "decimals": 3, "usdRate": "3.25" }
+  }
+}

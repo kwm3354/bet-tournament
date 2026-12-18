@@ -1,0 +1,40 @@
+{
+  "name": "bet-tournament",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src test",
+    "test": "vitest run",
+    "e2e": "node test/e2e.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test",
+    "build": "tsc -p tsconfig.build.json && cp src/schema.sql dist/",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.3",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
+    "amqplib": "^2.4.4",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@nestjs/testing": "^12.7.3",
+    "@swc/core": "^1.16.31",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@testcontainers/rabbitmq": "^12.2.3",
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "fast-check": "^3.23.2",
+    "typescript": "^5.9.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^2.1.9"
+  }
+}
